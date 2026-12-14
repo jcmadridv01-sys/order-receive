@@ -341,8 +341,9 @@ function eta(o){
 }
 const shelfFor = o => SHELF.find(p => p.title === o.title);
 const imgOf = o => o.img || (shelfFor(o) || {}).img || '';
-const pic = o => { const src = imgOf(o); return src ? '<img'+(src.startsWith('data:')?'':' class="prod"')+' src="'+esc(src)+'" alt="">' : (ICONS[o.cat] || ICONS.other); };
-const linksOf = o => { const l = [...((shelfFor(o) || {}).links || []), ...(o.link ? [['Open my link', o.link]] : [])].filter(x => /^https:\/\//i.test(x[1])); if (!l.length) return ''; return '<div class="links">'+l.map(([t,u]) => '<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(t)+' ↗</a>').join('')+'</div>'; };
+const isProd = o => { const src = imgOf(o); return !!src && (!src.startsWith('data:') || o.fit === 'contain'); };
+const pic = o => { const src = imgOf(o); return src ? '<img'+(isProd(o)?' class="prod"':'')+' src="'+esc(src)+'" alt="">' : (ICONS[o.cat] || ICONS.other); };
+const linksOf = o => { const l = [...((shelfFor(o) || {}).links || []), ...(Array.isArray(o.links) ? o.links.filter(x => Array.isArray(x) && x.length === 2).map(x => [String(x[0]), String(x[1])]) : []), ...(o.link ? [['Open my link', o.link]] : [])].filter(x => /^https:\/\//i.test(x[1])); if (!l.length) return ''; return '<div class="links">'+l.map(([t,u]) => '<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(t)+' ↗</a>').join('')+'</div>'; };
 const list = () => Object.entries(S.orders).map(([id,o]) => ({id, ...o}));
 
 /* ---------- views ---------- */
@@ -365,7 +366,7 @@ function orderCard(o){
   const st = stage(o), pct = st/4*80;
   return '<article class="order" data-id="'+esc(o.id)+'">'+
     '<div class="top"><div>Order placed<b>'+fmtTs(o.placed)+'</b></div><div>Total<b>Paid in full</b></div><div>Ship to<b>The new me</b></div><div class="no">Order #<b>'+esc(o.no)+'</b></div></div>'+
-    '<div class="mid'+(imgOf(o)&&!imgOf(o).startsWith('data:')?' wide':'')+'"><div class="thumb">'+pic(o)+'</div><div>'+
+    '<div class="mid'+(isProd(o)?' wide':'')+'"><div class="thumb">'+pic(o)+'</div><div>'+
       '<div class="st '+(o.received?'grad':'')+'" style="width:fit-content">'+esc(eta(o))+'</div>'+
       '<h3>'+esc(o.title)+'</h3>'+(o.det?'<div class="small">'+esc(o.det)+'</div>':'')+
       (o.feel?'<p class="feel">“'+esc(o.feel)+'”</p>':'')+linksOf(o)+
